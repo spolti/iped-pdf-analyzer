@@ -1,0 +1,21 @@
+# Compiled Java & Logs
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+
+# Build Outputs
+target/
+build/
+.gradle/
+
+# IDE Settings (IntelliJ & VS Code)
+.idea/*
+.idea/
+*.iml
+*.iws
+.vscode/
+!.vscode/settings.json
+!.vscode/launch.json
