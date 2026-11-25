@@ -6,7 +6,10 @@ A Java plugin for [IPED](https://github.com/iped-project/IPED) that performs dee
 
 ## How it works
 
-The plugin reads each PDF's raw byte stream and counts every structural token defined by the [PDFiD](https://github.com/DidierStevens/DidierStevensSuite) specification:
+The plugin reads each PDF's raw byte stream and counts the same structural tokens checked by 
+[PDFiD](https://github.com/DidierStevens/DidierStevensSuite/blob/master/pdfid.py), Didier Stevens' Python triage tool 
+for PDF files (part of the [DidierStevensSuite](https://github.com/DidierStevens/DidierStevensSuite) repository). 
+`PdfIdExtractor` is an independent pure-Java reimplementation of that keyword-scanning approach:
 
 | Token | Description |
 |---|---|
@@ -106,7 +109,7 @@ The JAR includes a `Main` class that you can run without IPED to scan PDFs manua
 ### Scan a single file
 
 ```bash
-java -cp target/iped-pdf-analyzer-plugin-1.0.0.jar \
+ java -cp "target/iped-pdf-analyzer-plugin-1.0.0.jar:$HOME/.m2/repository/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar" \
      xyz.rebasing.iped.plugin.Main --scan /path/to/suspect.pdf
 ```
 
@@ -170,7 +173,8 @@ Open `<iped_root>/conf/TaskInstaller.xml` and add the task **directly after** `P
 
 ### 3. Register the category
 
-Open `<iped_root>/conf/CategoriesConfig.json` and add `"Suspicious PDFs"` under `"Documents"` as a sibling category (without mimes, as it will be populated programmatically by the plugin):
+Open `<iped_root>/conf/CategoriesConfig.json` and add `"Suspicious PDFs"` under `"Documents"` as a sibling category 
+(without mimes, as it will be populated programmatically by the plugin):
 
 ```json
 {"name": "Categories",
@@ -178,18 +182,21 @@ Open `<iped_root>/conf/CategoriesConfig.json` and add `"Suspicious PDFs"` under 
    {"name": "Documents", "categories":[
      {"name": "RTF Documents", "mimes": ["application/rtf"]},
      {"name": "PDF Documents", "mimes": ["application/pdf"]},
-     {"name": "Suspicious PDFs"}
+     {"name": "Suspicious PDFs"},
+     ...
    ]}
  ]}
 ```
 
-**Important**: Use exactly `"Suspicious PDFs"` as the name, and do **not** add a `"mimes"` property. The plugin automatically assigns the `suspicious_pdf` attribute to flagged items, which causes IPED to categorize them under this category.
+**Important**: Use exactly `"Suspicious PDFs"` as the name, and do **not** add a `"mimes"` property. The plugin 
+automatically assigns the `suspicious_pdf` attribute to flagged items, which causes IPED to categorize them under this category.
 
 ### 4. Declare custom metadata fields
 
 Append the following lines to `<iped_root>/conf/metadataTypes.txt`.
 
-**Why this is needed**: The plugin stores analysis results in custom fields (`suspicious_pdf`, `suspicious_reason`, and `pdfid_*` token counts). Without declaring them in `metadataTypes.txt`, IPED won't:
+**Why this is needed**: The plugin stores analysis results in custom fields (`suspicious_pdf`, `suspicious_reason`, and 
+`pdfid_*` token counts). Without declaring them in `metadataTypes.txt`, IPED won't:
 - Allow you to search or filter by these fields
 - Properly index them for querying
 - Display them correctly in the metadata panel
@@ -234,7 +241,8 @@ pdfid_colors_over          = java.lang.Integer
 java -jar <iped_root>/iped.jar -d /path/to/evidence -o /path/to/output
 ```
 
-During processing, IPED loads the plugin from the folder configured by `pluginFolder` in `<iped_root>/LocalConfig.txt` (default `../plugins/`). Flagged PDFs are categorized under **Suspicious PDFs** and the `pdfid_*` / `suspicious_*` attributes are written to the index.
+During processing, IPED loads the plugin from the folder configured by `pluginFolder` in `<iped_root>/LocalConfig.txt` 
+(default `../plugins/`). Flagged PDFs are categorized under **Suspicious PDFs** and the `pdfid_*` / `suspicious_*` attributes are written to the index.
 
 ### 6. Open the processed case (important — avoids `ClassNotFoundException`)
 
@@ -244,16 +252,26 @@ When you open the results with the generated SearchApp:
 java -jar /path/to/output/iped/lib/iped-search-app.jar
 ```
 
-IPED re-instantiates every task listed in the case's `TaskInstaller.xml` (via `Class.forName` on the app classloader) — **including this plugin**. It expects to find the plugin JAR in a `plugins` folder resolved as `<iped.app.root>/../plugins`.
+IPED re-instantiates every task listed in the case's `TaskInstaller.xml` (via `Class.forName` on the app classloader) 
+— **including this plugin**. It expects to find the plugin JAR in a `plugins` folder resolved as `<iped.app.root>/../plugins`,
+meaning it should be placed along with <iped_root>, eg:
+```
+$ ls -lah
+...
+drwxr-xr-x. 1 blackbox blackbox 344 Oct 21 01:34 iped-4.3.1
+drwxr-xr-x. 1 blackbox blackbox 174 Mar 28  2026 plugins
+```
 
-**The catch**: when launched from the output, `iped.app.root` is the case folder `output/iped`, so IPED looks for `output/plugins/` — a folder it never creates. The plugin JAR is therefore not on the classpath and you get:
+**The catch**: when launched from the output, `iped.app.root` is the case folder `output/iped`, so IPED looks for 
+`output/plugins/` — a folder it never creates. The plugin JAR is therefore not on the classpath and you get:
 
 ```
 java.lang.ClassNotFoundException: xyz.rebasing.iped.plugin.SuspiciousPDFAnalyzerTask
     at iped.engine.config.TaskInstallerConfig.getNewTaskInstances(...)
 ```
 
-**Fix** — create the expected `plugins` folder as a sibling of the case `iped` folder, pointing at your real plugins folder. A symlink is recommended because it survives reprocessing (IPED only regenerates the `iped/` subfolder):
+**Fix** — create the expected `plugins` folder as a sibling of the case `iped` folder, pointing at your real plugins 
+folder. A symlink is recommended because it survives reprocessing (IPED only regenerates the `iped/` subfolder):
 
 ```bash
 ln -sfn <iped_root>/../plugins /path/to/output/plugins
@@ -265,7 +283,8 @@ For example, if `<iped_root>` is `~/Downloads/iped/iped-4.3.1` and the output is
 ln -sfn ~/Downloads/iped/plugins ~/Downloads/iped/processamentoPdfs/plugins
 ```
 
-Now open the SearchApp again — the plugin resolves correctly and the **Suspicious PDFs** category appears in the left-hand tree. The `suspicious_reason` field in the Metadata panel lists every triggered indicator per file.
+Now open the SearchApp again — the plugin resolves correctly and the **Suspicious PDFs** category appears in 
+the left-hand tree. The `suspicious_reason` field in the Metadata panel lists every triggered indicator per file.
 
 ---
 
