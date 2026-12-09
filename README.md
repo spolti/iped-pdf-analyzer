@@ -1,6 +1,6 @@
 # PDF Analyzer Plugin for IPED
 
-A Java plugin for [IPED](https://github.com/iped-project/IPED) that performs deep structural analysis of PDF files using a pure-Java token scanner — no external tools required.
+A Java plugin for [IPED](https://github.com/sepinf-inc/IPED) that performs deep structural analysis of PDF files using a pure-Java token scanner — no external tools required.
 
 ---
 
